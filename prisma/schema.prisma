@@ -1,0 +1,165 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+enum ContestStatus {
+  OPEN
+  LOCKED
+  CLOSED
+}
+
+enum MatchResult {
+  TEAM_A_WIN
+  TEAM_B_WIN
+  TIE
+  NO_RESULT
+}
+
+model User {
+  id          String        @id @default(uuid())
+  email       String        @unique
+  role        Role
+  wallet      Wallet?
+  predictions Prediction[]
+  transactions Transaction[]
+  leaderboards Leaderboard[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Wallet {
+  id          String        @id @default(uuid())
+  balance     Int           @default(0)
+  userId      String        @unique
+  user        User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions Transaction[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Sport {
+  id          String        @id @default(uuid())
+  name        String        @unique
+  teams       Team[]
+  tournaments Tournament[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Team {
+  id        String        @id @default(uuid())
+  name      String
+  sportId   String
+  sport     Sport         @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  matchesA  Match[]       @relation("TeamA")
+  matchesB  Match[]       @relation("TeamB")
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@unique([sportId, name])
+}
+
+model Tournament {
+  id          String        @id @default(uuid())
+  name        String
+  sportId     String
+  sport       Sport         @relation(fields: [sportId], references: [id], onDelete: Cascade)
+  contests   Contest[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Contest {
+  id            String        @id @default(uuid())
+  tournamentId  String
+  tournament    Tournament    @relation(fields: [tournamentId], references: [id], onDelete: Cascade)
+  entryFee      Int
+  prizePool     Int           @default(0)
+  startTime     DateTime
+  endTime       DateTime
+  status        ContestStatus @default(OPEN)
+  matches       Match[]
+  predictions   Prediction[]
+  transactions  Transaction[]
+  leaderboards  Leaderboard[]
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model Match {
+  id          String        @id @default(uuid())
+  contestId   String
+  contest     Contest      @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  teamAId     String
+  teamA       Team         @relation("TeamA", fields: [teamAId], references: [id])
+  teamBId     String
+  teamB       Team         @relation("TeamB", fields: [teamBId], references: [id])
+  startTime   DateTime
+  endTime     DateTime
+  result      MatchResult?
+  predictions Prediction[]
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+}
+
+model Prediction {
+  id        String      @id @default(uuid())
+  userId    String
+  user      User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  matchId   String
+  match     Match       @relation(fields: [matchId], references: [id], onDelete: Cascade)
+  contestId String
+  contest   Contest     @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  choice    MatchResult
+  points    Int?
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+
+  @@unique([userId, matchId])
+  @@index([contestId, userId])
+}
+
+model Transaction {
+  id          String    @id @default(uuid())
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  walletId    String
+  wallet      Wallet    @relation(fields: [walletId], references: [id], onDelete: Cascade)
+  contestId   String?
+  contest     Contest?  @relation(fields: [contestId], references: [id], onDelete: SetNull)
+  amount      Int
+  type        TransactionType
+  description String?
+  createdAt   DateTime  @default(now())
+}
+
+enum TransactionType {
+  DEBIT
+  CREDIT
+}
+
+model Leaderboard {
+  id          String   @id @default(uuid())
+  contestId   String
+  contest     Contest  @relation(fields: [contestId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rank        Int
+  totalPoints Int
+  prizeAmount Int?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([contestId, userId])
+  @@index([contestId, rank])
+}

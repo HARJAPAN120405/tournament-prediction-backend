@@ -1,0 +1,36 @@
+{
+  "name": "tournament-prediction-backend",
+  "module": "index.ts",
+  "type": "module",
+  "private": true,
+  "devDependencies": {
+    "@types/bun": "latest"
+  },
+  "peerDependencies": {
+    "typescript": "^5"
+  },
+  "scripts": {
+    "dev": "bun run src/server.ts",
+    "start": "bun run src/server.ts",
+    "test": "bun test tests/workflow.test.ts",
+    "demo": "bun run scripts/demo-workflow.ts",
+    "test:api": "bun run scripts/api-test.ts",
+    "db:setup": "bun run scripts/setup-db.ts",
+    "db:check": "bun run scripts/check-db.ts",
+    "db:generate": "bunx prisma generate",
+    "db:generate:force": "bun run scripts/force-regenerate.ts",
+    "db:migrate": "bunx prisma migrate dev",
+    "db:push": "bunx prisma db push",
+    "db:studio": "bunx prisma studio"
+  },
+  "dependencies": {
+    "@hono/swagger-ui": "^0.5.3",
+    "@prisma/client": "^6.19.2",
+    "dotenv": "^17.2.3",
+    "graceful-fs": "^4.2.11",
+    "hono": "^4.11.4",
+    "postgres": "^3.4.8",
+    "prisma": "^6.19.2",
+    "zod": "^4.3.5"
+  }
+}
